@@ -1,0 +1,69 @@
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres-db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: hotelsaas
+
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  redis:
+    image: redis:7
+    container_name: redis-cache
+    command: ["redis-server", "--requirepass", "secret"]
+    ports: 
+      - "6379:6379"
+    networks:
+      - backend
+
+  hotelsvc:
+    build: ../services/hotelsvc
+    container_name: hotelsvc
+    environment:
+      DB_HOST: postgres
+      DB_USER: admin
+      DB_PASSWORD: secret
+      DB_NAME: hotelsaas
+      DB_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: secret
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - backend
+  # cataloggql:
+  #   build: ../services/cataloggql
+  #   container_name: cataloggql
+  #   environment:
+  #     DB_HOST: postgres
+  #     DB_PORT: 5432
+  #     DB_USER: admin
+  #     DB_PASSWORD: secret
+  #     DB_NAME: hotelsaas
+  #     REDIS_HOST: redis
+  #     REDIS_PORT: 6379
+  #   ports:
+  #     - "8090:8090"
+  #   depends_on:
+  #     - postgres
+  #     - redis
+  #   networks:
+  #     - backend
+
+volumes:
+  pgdata:
+networks:
+  backend:
+    driver: bridge
